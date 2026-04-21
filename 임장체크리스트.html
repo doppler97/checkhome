@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="임장 체크">
+<meta name="theme-color" content="#1D9E75">
+<title>아파트 임장 체크리스트</title>
+
+<!-- 홈 화면 아이콘 (iOS) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%231D9E75'/><text y='125' x='90' text-anchor='middle' font-size='100'>🏠</text></svg>">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --green: #1D9E75;
+  --green-light: #E1F5EE;
+  --green-dark: #0F6E56;
+  --blue: #378ADD;
+  --blue-light: #E6F1FB;
+  --orange: #EF9F27;
+  --orange-light: #FAEEDA;
+  --orange-dark: #854F0B;
+  --red: #E24B4A;
+  --red-light: #FCEBEB;
+  --bg: #ffffff;
+  --bg2: #f7f7f5;
+  --bg3: #f0f0ee;
+  --border: #e5e4e0;
+  --border2: #d0cfc9;
+  --text: #1a1a18;
+  --text2: #6b6a65;
+  --text3: #9c9a92;
+  --safe-top: env(safe-area-inset-top);
+  --safe-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141413;
+    --bg2: #1e1e1c;
+    --bg3: #272725;
+    --border: #2e2e2c;
+    --border2: #3e3e3c;
+    --text: #f0efe9;
+    --text2: #9c9a92;
+    --text3: #6b6a65;
+    --green-light: #0d3326;
+    --blue-light: #0d2233;
+    --orange-light: #2e1e06;
+    --red-light: #2e0e0e;
+  }
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Noto Sans KR', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── 레이아웃 ─── */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* ─── 헤더 ─── */
+.header {
+  padding: calc(12px + var(--safe-top)) 16px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.header-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+.header-sub {
+  font-size: 11px;
+  color: var(--text3);
+  margin-top: 1px;
+}
+.reset-btn {
+  font-size: 12px;
+  color: var(--text3);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 5px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* 진행률 */
+.progress-wrap { margin-bottom: 2px; }
+.progress-bar {
+  height: 6px;
+  background: var(--bg3);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green), var(--blue));
+  border-radius: 99px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-text {
+  font-size: 11px;
+  color: var(--text3);
+  text-align: right;
+}
+
+/* ─── 탭바 ─── */
+.tabbar {
+  display: flex;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+.tabbar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text3);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.tab-btn.active {
+  color: var(--green);
+  border-bottom-color: var(--green);
+}
+
+/* ─── 스크롤 콘텐츠 ─── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 12px calc(12px + var(--safe-bottom));
+}
+
+.section { display: none; }
+.section.active { display: block; }
+
+/* ─── 카테고리 ─── */
+.category {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.cat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.cat-icon { font-size: 16px; line-height: 1; }
+.cat-title { font-size: 13px; font-weight: 700; }
+.cat-badge {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text3);
+  background: var(--bg2);
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+}
+
+/* ─── 체크 아이템 ─── */
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.1s;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.item:last-child { border-bottom: none; }
+.item:active { background: var(--bg3); }
+
+.cb {
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--border2);
+  border-radius: 7px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 13px;
+  font-weight: 700;
+  color: transparent;
+}
+.item.done .cb {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+
+.item-body { flex: 1; min-width: 0; }
+.item-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-bottom: 2px;
+  transition: color 0.2s;
+}
+.item.done .item-title {
+  color: var(--text3);
+  text-decoration: line-through;
+}
+.item-desc {
+  font-size: 11px;
+  color: var(--text2);
+  line-height: 1.5;
+}
+
+.badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  flex-shrink: 0;
+  margin-top: 3px;
+  align-self: flex-start;
+}
+.b-red { background: var(--red-light); color: var(--red); }
+.b-orange { background: var(--orange-light); color: var(--orange-dark); }
+.b-blue { background: var(--blue-light); color: var(--blue); }
+
+/* ─── 메모 섹션 ─── */
+.memo-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.memo-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.memo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.memo-row:last-child { margin-bottom: 0; }
+.memo-label {
+  font-size: 12px;
+  color: var(--text2);
+  min-width: 72px;
+  flex-shrink: 0;
+}
+.memo-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 13px;
+  color: var(--text);
+  font-family: inherit;
+  -webkit-appearance: none;
+  min-width: 0;
+}
+.memo-input:focus {
+  outline: none;
+  border-color: var(--green);
+  background: var(--bg);
+}
+.memo-input::placeholder { color: var(--text3); }
+
+.question-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+}
+.question-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.q-item {
+  display: flex;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.5;
+}
+.q-item:last-child { border-bottom: none; padding-bottom: 0; }
+.q-num {
+  color: var(--green);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ─── 설치 안내 배너 ─── */
+.install-banner {
+  background: var(--green-light);
+  border: 1px solid var(--green);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  color: var(--green-dark);
+  line-height: 1.7;
+  position: relative;
+}
+.install-banner strong { font-weight: 700; }
+.install-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 16px;
+  cursor: pointer;
+  color: var(--green-dark);
+  line-height: 1;
+}
+
+/* ─── 저장 토스트 ─── */
+.toast {
+  position: fixed;
+  bottom: calc(20px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: #1a1a18;
+  color: white;
+  font-size: 12px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 100;
+}
+.toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- 헤더 -->
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="header-title">🏠 임장 체크리스트</div>
+        <div class="header-sub">상계주공7단지 · 평촌 목련3단지</div>
+      </div>
+      <button class="reset-btn" onclick="resetAll()">초기화</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="pFill"></div></div>
+      <div class="progress-text" id="pText">0 / 0 완료</div>
+    </div>
+  </div>
+
+  <!-- 탭바 -->
+  <div class="tabbar">
+    <div class="tab-btn active" onclick="switchTab(0, this)">📍 동네·입지</div>
+    <div class="tab-btn" onclick="switchTab(1, this)">🏢 단지·외관</div>
+    <div class="tab-btn" onclick="switchTab(2, this)">🚪 내부·세대</div>
+    <div class="tab-btn" onclick="switchTab(3, this)">📋 권리·서류</div>
+    <div class="tab-btn" onclick="switchTab(4, this)">✏️ 메모</div>
+  </div>
+
+  <!-- 콘텐츠 -->
+  <div class="content">
+
+    <!-- 섹션 0: 동네·입지 -->
+    <div class="section active" id="sec0">
+
+      <div id="install-banner" class="install-banner">
+        <span class="install-close" onclick="closeBanner()">✕</span>
+        <strong>📲 홈 화면에 추가하는 방법</strong><br>
+        사파리 하단 <strong>공유 버튼(□↑)</strong> 탭 →<br>
+        <strong>"홈 화면에 추가"</strong> 선택 → 앱처럼 사용 가능!
+      </div>
+
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">🚇</span>
+          <span class="cat-title">교통</span>
+          <span class="cat-badge" id="cb0_0">0/4</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t0')"><div class="cb">✓</div><div class="item-body"><div class="item-title">역까지 도보 시간 직접 걸어보기</div><div class="item-desc">앱 기준이 아닌 실제 체감 시간. 오르막·신호 여부 확인</div></div></div>
+        <div class="item" onclick="toggle(this,'t1')"><div class="cb">✓</div><div class="item-body"><div class="item-title">출근 시간대 혼잡도 확인</div><div class="item-desc">평일 오전 7~9시 실제 방문 권장. 세종대 통근 노선 체크</div></div><span class="badge b-orange">권장</span></div>
+        <div class="item" onclick="toggle(this,'t2')"><div class="cb">✓</div><div class="item-body"><div class="item-title">주요 도로 접근성</div><div class="item-desc">동부간선도로(상계), 4호선 접근(평촌). 자차 출근 고려</div></div></div>
+        <div class="item" onclick="toggle(this,'t3')"><div class="cb">✓</div><div class="item-body"><div class="item-title">야간·주말 막차 시간 확인</div><div class="item-desc">늦게 귀가할 때 불편함 없는지</div></div></div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">🛒</span>
+          <span class="cat-title">생활 인프라</span>
+          <span class="cat-badge" id="cb0_1">0/5</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t4')"><div class="cb">✓</div><div class="item-body"><div class="item-title">대형마트·슈퍼 거리</div><div class="item-desc">롯데마트(노원), 홈플러스(평촌) 등 도보 접근 가능 여부</div></div></div>
+        <div class="item" onclick="toggle(this,'t5')"><div class="cb">✓</div><div class="item-body"><div class="item-title">소아과·응급 병원·약국 위치</div><div class="item-desc">아이 생기면 소아과 거리가 매우 중요해짐</div></div><span class="badge b-orange">육아</span></div>
+        <div class="item" onclick="toggle(this,'t6')"><div class="cb">✓</div><div class="item-body"><div class="item-title">어린이집·유치원 개수 및 거리</div><div class="item-desc">단지 내 어린이집 있는지, 주변 공립 어린이집 위치</div></div><span class="badge b-orange">육아</span></div>
+        <div class="item" onclick="toggle(this,'t7')"><div class="cb">✓</div><div class="item-body"><div class="item-title">편의점·카페·음식점 상권</div><div class="item-desc">퇴근 후 일상 생활 편의성</div></div></div>
+        <div class="item" onclick="toggle(this,'t8')"><div class="cb">✓</div><div class="item-body"><div class="item-title">공원·산책로 여부</div><div class="item-desc">불암산(노원), 학운공원(평촌) 등 야외 활동 공간</div></div></div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">🔊</span>
+          <span class="cat-title">소음·환경</span>
+          <span class="cat-badge" id="cb0_2">0/4</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t9')"><div class="cb">✓</div><div class="item-body"><div class="item-title">도로 소음 수준 직접 체감</div><div class="item-desc">동부간선도로(상계), 4호선 고가(평촌) 인접 단지 주의</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t10')"><div class="cb">✓</div><div class="item-body"><div class="item-title">혐오시설 여부</div><div class="item-desc">반경 500m 이내 쓰레기처리장·화장터 등 확인</div></div></div>
+        <div class="item" onclick="toggle(this,'t11')"><div class="cb">✓</div><div class="item-body"><div class="item-title">주변 공사 현장·개발 예정지</div><div class="item-desc">입주 후 수년간 소음 발생 가능성</div></div></div>
+        <div class="item" onclick="toggle(this,'t12')"><div class="cb">✓</div><div class="item-body"><div class="item-title">일조권·채광 방향 확인</div><div class="item-desc">남향·동남향 여부. 앞동 건물 햇빛 차단 여부</div></div></div>
+      </div>
+    </div>
+
+    <!-- 섹션 1: 단지·외관 -->
+    <div class="section" id="sec1">
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">🏗️</span>
+          <span class="cat-title">단지 외부 상태</span>
+          <span class="cat-badge" id="cb1_0">0/5</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t13')"><div class="cb">✓</div><div class="item-body"><div class="item-title">외벽 균열·누수 흔적 확인</div><div class="item-desc">39년차(상계)·34년차(평촌) 구축, 외벽 상태 필수 확인</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t14')"><div class="cb">✓</div><div class="item-body"><div class="item-title">공용 복도·계단 청결도</div><div class="item-desc">관리비 제대로 쓰이고 있는지 간접 확인</div></div></div>
+        <div class="item" onclick="toggle(this,'t15')"><div class="cb">✓</div><div class="item-body"><div class="item-title">주차 공간 (평일 저녁 방문 필수)</div><div class="item-desc">상계주공7단지는 주차 부족으로 악명 높음. 저녁 7~9시 확인</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t16')"><div class="cb">✓</div><div class="item-body"><div class="item-title">엘리베이터 유무 및 상태</div><div class="item-desc">복도식(상계주공) 특성상 엘리베이터 없는 동 있을 수 있음</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t17')"><div class="cb">✓</div><div class="item-body"><div class="item-title">단지 내 놀이터·조경 상태</div><div class="item-desc">아이 있을 때 활용도. 관리 수준 파악</div></div></div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">👥</span>
+          <span class="cat-title">단지 분위기</span>
+          <span class="cat-badge" id="cb1_1">0/4</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t18')"><div class="cb">✓</div><div class="item-body"><div class="item-title">거주민 연령대·분위기 파악</div><div class="item-desc">재건축 단지는 고령 거주자 비율 높을 수 있음</div></div></div>
+        <div class="item" onclick="toggle(this,'t19')"><div class="cb">✓</div><div class="item-body"><div class="item-title">관리사무소 직원 친절도</div><div class="item-desc">입주 후 민원 처리 수준 가늠 가능</div></div></div>
+        <div class="item" onclick="toggle(this,'t20')"><div class="cb">✓</div><div class="item-body"><div class="item-title">재건축 추진 현황 게시물</div><div class="item-desc">단지 내 현수막·게시판에서 추진위 동향 파악</div></div><span class="badge b-blue">재건축</span></div>
+        <div class="item" onclick="toggle(this,'t21')"><div class="cb">✓</div><div class="item-body"><div class="item-title">월 관리비 실제 금액 확인</div><div class="item-desc">관리사무소에 직접 문의. 공동관리비 항목 세부 확인</div></div></div>
+      </div>
+    </div>
+
+    <!-- 섹션 2: 내부·세대 -->
+    <div class="section" id="sec2">
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">🪟</span>
+          <span class="cat-title">세대 내부 상태</span>
+          <span class="cat-badge" id="cb2_0">0/7</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t22')"><div class="cb">✓</div><div class="item-body"><div class="item-title">수압·온수 직접 틀어보기</div><div class="item-desc">구축은 배관 노후화로 수압 약한 경우 있음</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t23')"><div class="cb">✓</div><div class="item-body"><div class="item-title">곰팡이·결로·누수 흔적</div><div class="item-desc">벽 모서리·천장·욕실 하부장 내부 꼼꼼히. 복도식 특히 주의</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t24')"><div class="cb">✓</div><div class="item-body"><div class="item-title">난방 방식 및 보일러 상태</div><div class="item-desc">지역난방 vs 개별난방. 노후 보일러 교체비 발생 가능</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t25')"><div class="cb">✓</div><div class="item-body"><div class="item-title">채광·환기 직접 확인</div><div class="item-desc">낮 시간대 방문해 햇빛 들어오는 정도. 환기구 작동 여부</div></div></div>
+        <div class="item" onclick="toggle(this,'t26')"><div class="cb">✓</div><div class="item-body"><div class="item-title">층간·옆집 소음 구조 파악</div><div class="item-desc">복도식(상계주공) 특성상 옆집 소음도 체크</div></div></div>
+        <div class="item" onclick="toggle(this,'t27')"><div class="cb">✓</div><div class="item-body"><div class="item-title">전기 용량·에어컨 설치 가능 여부</div><div class="item-desc">구축은 전기 용량 부족한 경우 있음</div></div></div>
+        <div class="item" onclick="toggle(this,'t28')"><div class="cb">✓</div><div class="item-body"><div class="item-title">인테리어 수리 필요 범위 파악</div><div class="item-desc">바닥재·도배·욕실 수리 비용 별도 예산 필요한지</div></div><span class="badge b-orange">비용</span></div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">📐</span>
+          <span class="cat-title">구조·평면</span>
+          <span class="cat-badge" id="cb2_1">0/4</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t29')"><div class="cb">✓</div><div class="item-body"><div class="item-title">실제 체감 넓이 확인</div><div class="item-desc">18평(상계)·17평(평촌) 실사용 공간이 신혼 생활에 충분한지</div></div></div>
+        <div class="item" onclick="toggle(this,'t30')"><div class="cb">✓</div><div class="item-body"><div class="item-title">방 개수·구조 적합성</div><div class="item-desc">방 2개 이상인지. 서재·아기방으로 활용 가능한지</div></div></div>
+        <div class="item" onclick="toggle(this,'t31')"><div class="cb">✓</div><div class="item-body"><div class="item-title">주방·욕실 상태 및 수납</div><div class="item-desc">싱크대 교체 여부, 욕실 타일 상태, 수납장 충분한지</div></div></div>
+        <div class="item" onclick="toggle(this,'t32')"><div class="cb">✓</div><div class="item-body"><div class="item-title">현관 구조 (계단식 vs 복도식)</div><div class="item-desc">복도식은 사생활·보안 불리. 상계주공 해당</div></div></div>
+      </div>
+    </div>
+
+    <!-- 섹션 3: 권리·서류 -->
+    <div class="section" id="sec3">
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">📄</span>
+          <span class="cat-title">등기·권리관계</span>
+          <span class="cat-badge" id="cb3_0">0/5</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t33')"><div class="cb">✓</div><div class="item-body"><div class="item-title">등기부등본 열람 (근저당·압류)</div><div class="item-desc">계약 전 반드시 직접 열람. 근저당 설정액 과다한지 확인</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t34')"><div class="cb">✓</div><div class="item-body"><div class="item-title">실제 거주자 vs 소유자 일치</div><div class="item-desc">임차인 있는 경우 보증금 인수 문제 발생 가능</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t35')"><div class="cb">✓</div><div class="item-body"><div class="item-title">재건축 권리 제한 여부</div><div class="item-desc">투기과열지구 → 조합원 지위 양도 제한 확인 (상계주공)</div></div><span class="badge b-blue">재건축</span></div>
+        <div class="item" onclick="toggle(this,'t36')"><div class="cb">✓</div><div class="item-body"><div class="item-title">매도자 매각 이유 파악</div><div class="item-desc">왜 파는지 파악. 하자 은폐 급매인지 진짜 급매인지 구분</div></div></div>
+        <div class="item" onclick="toggle(this,'t37')"><div class="cb">✓</div><div class="item-body"><div class="item-title">실거래가 vs 호가 차이 확인</div><div class="item-desc">호갱노노로 최근 3개월 실거래가 비교. 네고 여지 파악</div></div><span class="badge b-red">필수</span></div>
+      </div>
+
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">💰</span>
+          <span class="cat-title">비용 계산</span>
+          <span class="cat-badge" id="cb3_1">0/4</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t38')"><div class="cb">✓</div><div class="item-body"><div class="item-title">취득세 계산 (6억 이하 1.1%)</div><div class="item-desc">5.9억 기준 약 649만원. 등기비용 별도 50~80만원</div></div></div>
+        <div class="item" onclick="toggle(this,'t39')"><div class="cb">✓</div><div class="item-body"><div class="item-title">인테리어 수리 예산 책정</div><div class="item-desc">구축 기본 수리비 500~1,500만원 예비비 필요</div></div><span class="badge b-orange">비용</span></div>
+        <div class="item" onclick="toggle(this,'t40')"><div class="cb">✓</div><div class="item-body"><div class="item-title">이삿날·잔금일 조율</div><div class="item-desc">현 보증금 반환 타이밍과 잔금일 맞추기 필요</div></div></div>
+        <div class="item" onclick="toggle(this,'t41')"><div class="cb">✓</div><div class="item-body"><div class="item-title">중개수수료 확인 (최대 0.4%)</div><div class="item-desc">5.9억 기준 최대 236만원. 법정 요율 이내 확인</div></div></div>
+      </div>
+
+      <!-- 평촌 전용 -->
+      <div class="category">
+        <div class="cat-header">
+          <span class="cat-icon">🟡</span>
+          <span class="cat-title">평촌 목련3단지 전용</span>
+          <span class="cat-badge" id="cb3_2">0/2</span>
+        </div>
+        <div class="item" onclick="toggle(this,'t42')"><div class="cb">✓</div><div class="item-body"><div class="item-title">KB시세 5억 이하 여부 확인</div><div class="item-desc">5억 이하이면 디딤돌 가능 → 금리 차이 수천만원. 반드시 확인</div></div><span class="badge b-red">필수</span></div>
+        <div class="item" onclick="toggle(this,'t43')"><div class="cb">✓</div><div class="item-body"><div class="item-title">리모델링·재건축 추진 현황</div><div class="item-desc">목련 2·3단지 합산 추진 논의 여부 확인</div></div><span class="badge b-blue">재건축</span></div>
+      </div>
+    </div>
+
+    <!-- 섹션 4: 메모 -->
+    <div class="section" id="sec4">
+      <div class="memo-card">
+        <div class="memo-card-title">📍 상계주공7단지</div>
+        <div class="memo-row"><span class="memo-label">동/호수</span><input class="memo-input" id="m0" placeholder="예) 703동 1402호" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">층수</span><input class="memo-input" id="m1" placeholder="14층" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">호가</span><input class="memo-input" id="m2" placeholder="5.9억" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">관리비</span><input class="memo-input" id="m3" placeholder="월 약 만원" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">주차</span><input class="memo-input" id="m4" placeholder="저녁 방문 시 상태" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">장점</span><input class="memo-input" id="m5" placeholder="가장 마음에 드는 점" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">단점</span><input class="memo-input" id="m6" placeholder="가장 걸리는 점" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">네고</span><input class="memo-input" id="m7" placeholder="중개사 반응" oninput="saveMemo()"></div>
+      </div>
+
+      <div class="memo-card">
+        <div class="memo-card-title">📍 평촌 목련3단지</div>
+        <div class="memo-row"><span class="memo-label">동/호수</span><input class="memo-input" id="m8" placeholder="예) 302동 805호" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">층수</span><input class="memo-input" id="m9" placeholder="몇층" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">호가</span><input class="memo-input" id="m10" placeholder="5.5억" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">KB시세</span><input class="memo-input" id="m11" placeholder="5억 이하? 이상?" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">관리비</span><input class="memo-input" id="m12" placeholder="월 약 만원" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">장점</span><input class="memo-input" id="m13" placeholder="가장 마음에 드는 점" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">단점</span><input class="memo-input" id="m14" placeholder="가장 걸리는 점" oninput="saveMemo()"></div>
+        <div class="memo-row"><span class="memo-label">네고</span><input class="memo-input" id="m15" placeholder="중개사 반응" oninput="saveMemo()"></div>
+      </div>
+
+      <div class="question-card">
+        <div class="question-card-title">📝 중개사에게 꼭 물어볼 것</div>
+        <div class="q-item"><span class="q-num">①</span><span>최근 실거래가 대비 현재 호가 이유</span></div>
+        <div class="q-item"><span class="q-num">②</span><span>매도자가 파는 이유</span></div>
+        <div class="q-item"><span class="q-num">③</span><span>같은 평형 매물 몇 개 있는지</span></div>
+        <div class="q-item"><span class="q-num">④</span><span>네고 가능한지, 얼마까지 가능한지</span></div>
+        <div class="q-item"><span class="q-num">⑤</span><span>재건축 추진 최근 동향 (상계주공)</span></div>
+        <div class="q-item"><span class="q-num">⑥</span><span>KB시세 얼마인지 (평촌 — 디딤돌 판단용)</span></div>
+        <div class="q-item"><span class="q-num">⑦</span><span>입주 시 수리 필요한 부분 있는지</span></div>
+        <div class="q-item"><span class="q-num">⑧</span><span>관리비 평균 얼마 나오는지</span></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<div class="toast" id="toast">✓ 저장됨</div>
+
+<script>
+const STORAGE_KEY = 'apt_checklist_v1';
+const MEMO_KEY = 'apt_memo_v1';
+
+// ─── 탭 전환 ───
+function switchTab(i, el) {
+  document.querySelectorAll('.section').forEach((s,j) => s.classList.toggle('active', j===i));
+  document.querySelectorAll('.tab-btn').forEach((t,j) => t.classList.toggle('active', j===i));
+  document.querySelector('.content').scrollTop = 0;
+}
+
+// ─── 체크 토글 ───
+function toggle(el, id) {
+  el.classList.toggle('done');
+  saveChecks();
+  updateProgress();
+  updateCatBadges();
+  showToast();
+}
+
+// ─── 진행률 업데이트 ───
+function updateProgress() {
+  const all = document.querySelectorAll('.item');
+  const done = document.querySelectorAll('.item.done');
+  const pct = all.length ? done.length / all.length * 100 : 0;
+  document.getElementById('pFill').style.width = pct + '%';
+  document.getElementById('pText').textContent = `${done.length} / ${all.length} 완료`;
+}
+
+// ─── 카테고리 배지 업데이트 ───
+function updateCatBadges() {
+  document.querySelectorAll('.category').forEach(cat => {
+    const all = cat.querySelectorAll('.item');
+    const done = cat.querySelectorAll('.item.done');
+    const badge = cat.querySelector('[id^="cb"]');
+    if (badge) badge.textContent = `${done.length}/${all.length}`;
+  });
+}
+
+// ─── 저장 ───
+function saveChecks() {
+  const items = document.querySelectorAll('.item');
+  const state = {};
+  items.forEach((el, i) => state[i] = el.classList.contains('done'));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+function saveMemo() {
+  const data = {};
+  for (let i = 0; i <= 15; i++) {
+    const el = document.getElementById('m' + i);
+    if (el) data[i] = el.value;
+  }
+  try { localStorage.setItem(MEMO_KEY, JSON.stringify(data)); } catch(e) {}
+  showToast();
+}
+
+// ─── 불러오기 ───
+function loadData() {
+  try {
+    const checks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    document.querySelectorAll('.item').forEach((el, i) => {
+      if (checks[i]) el.classList.add('done');
+    });
+
+    const memo = JSON.parse(localStorage.getItem(MEMO_KEY) || '{}');
+    for (let i = 0; i <= 15; i++) {
+      const el = document.getElementById('m' + i);
+      if (el && memo[i]) el.value = memo[i];
+    }
+  } catch(e) {}
+}
+
+// ─── 초기화 ───
+function resetAll() {
+  if (!confirm('모든 체크와 메모를 초기화할까요?')) return;
+  document.querySelectorAll('.item').forEach(el => el.classList.remove('done'));
+  document.querySelectorAll('.memo-input').forEach(el => el.value = '');
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(MEMO_KEY);
+  } catch(e) {}
+  updateProgress();
+  updateCatBadges();
+}
+
+// ─── 설치 배너 닫기 ───
+function closeBanner() {
+  const b = document.getElementById('install-banner');
+  if (b) b.style.display = 'none';
+  try { localStorage.setItem('banner_closed', '1'); } catch(e) {}
+}
+
+// ─── 토스트 ───
+let toastTimer;
+function showToast() {
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1200);
+}
+
+// ─── 초기화 ───
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  updateProgress();
+  updateCatBadges();
+  try {
+    if (localStorage.getItem('banner_closed')) closeBanner();
+  } catch(e) {}
+});
+</script>
+</body>
+</html>
