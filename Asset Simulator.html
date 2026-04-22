@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>자산 시뮬레이션</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f0f0e;--bg2:#171715;--bg3:#1f1f1d;--bg4:#272725;
+  --border:#2e2e2c;--border2:#3a3a38;
+  --text:#f0efe9;--text2:#9c9a92;--text3:#6b6a65;
+  --green:#1D9E75;--green2:#25c490;--gdim:#0d3326;
+  --blue:#378ADD;--bdim:#0d2233;
+  --orange:#EF9F27;--odim:#2e1e06;
+  --red:#E24B4A;--rdim:#2e0e0e;
+}
+html,body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:13px;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 60px}
+
+.hero{text-align:center;padding:36px 0 28px;position:relative;}
+.hero::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:600px;height:260px;background:radial-gradient(ellipse at 50% 0%,rgba(29,158,117,.12),transparent 70%);pointer-events:none;}
+.eyebrow{font-size:11px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:var(--green2);margin-bottom:10px;}
+.hero h1{font-size:clamp(20px,4vw,32px);font-weight:900;line-height:1.25;margin-bottom:8px;}
+.hero h1 em{color:var(--green2);font-style:normal;}
+.hero p{font-size:12px;color:var(--text2);}
+
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+.ptitle{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.ptitle::before{content:'';width:3px;height:13px;background:var(--green2);border-radius:99px;}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:560px){.grid3{grid-template-columns:repeat(2,1fr);}}
+
+.si{display:flex;flex-direction:column;gap:4px;}
+.slabel{font-size:10px;color:var(--text3);line-height:1.4;}
+.sval{font-size:13px;font-weight:700;min-height:19px;}
+.sval.g{color:var(--green2);}.sval.b{color:var(--blue);}.sval.o{color:var(--orange);}
+
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--bg4);border-radius:99px;outline:none;cursor:pointer;margin-top:6px;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;background:var(--green2);border-radius:50%;box-shadow:0 0 0 3px rgba(37,196,144,.2);}
+
+.rcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+@media(max-width:460px){.rcards{grid-template-columns:1fr;}}
+.rc{border-radius:14px;padding:18px;border:1px solid;}
+.rc.A{background:linear-gradient(135deg,var(--gdim),rgba(29,158,117,.03));border-color:rgba(37,196,144,.25);}
+.rc.B{background:linear-gradient(135deg,var(--bdim),rgba(55,138,221,.03));border-color:rgba(55,138,221,.25);}
+.rclabel{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;}
+.rc.A .rclabel{color:var(--green2);}.rc.B .rclabel{color:var(--blue);}
+.rcmain{font-size:clamp(20px,3.5vw,28px);font-weight:900;line-height:1.1;margin-bottom:3px;}
+.rc.A .rcmain{color:var(--green2);}.rc.B .rcmain{color:var(--blue);}
+.rcsub{font-size:10px;color:var(--text3);margin-bottom:12px;}
+.rcrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.rcrow:last-child{border-bottom:none;}
+.rclb{color:var(--text2);}.rcval{font-weight:600;}
+
+.winner{border-radius:12px;padding:13px 16px;margin-bottom:14px;display:flex;align-items:center;gap:12px;}
+.winner.gw{background:var(--gdim);border:1px solid rgba(37,196,144,.3);color:var(--green2);}
+.winner.bw{background:var(--bdim);border:1px solid rgba(55,138,221,.3);color:var(--blue);}
+.winner.tw{background:var(--odim);border:1px solid rgba(239,159,39,.3);color:var(--orange);}
+.wicon{font-size:22px;flex-shrink:0;}
+.wstrong{font-size:14px;font-weight:700;display:block;margin-bottom:2px;}
+.wdesc{font-size:11px;font-weight:400;color:var(--text2);}
+
+.cbox{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+.cbox h3{font-size:13px;font-weight:700;margin-bottom:10px;}
+.leg{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;}
+.legitem{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);}
+.legdot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+.tbox{background:var(--bg2);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:14px;}
+.tbox h3{font-size:13px;font-weight:700;padding:16px 18px 12px;}
+table{width:100%;border-collapse:collapse;font-size:11px;}
+th{padding:7px 10px;text-align:right;color:var(--text3);font-weight:500;border-bottom:1px solid var(--border2);background:var(--bg3);white-space:nowrap;}
+th:first-child{text-align:left;}
+td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--border);color:var(--text2);}
+td:first-child{text-align:left;color:var(--text);font-weight:600;}
+tr:last-child td{border-bottom:none;}
+.cg{color:var(--green2)!important;font-weight:700;}
+.cb{color:var(--blue)!important;font-weight:700;}
+.cr{color:var(--red)!important;font-weight:700;}
+
+.ins4{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+@media(max-width:460px){.ins4{grid-template-columns:1fr;}}
+.inscard{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:13px;}
+.insicon{font-size:18px;margin-bottom:6px;}
+.institle{font-size:12px;font-weight:700;margin-bottom:4px;}
+.insdesc{font-size:11px;color:var(--text2);line-height:1.6;}
+
+.note{font-size:10px;color:var(--text3);text-align:center;line-height:1.7;padding:0 16px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <div class="eyebrow">4년 자산 시뮬레이션</div>
+  <h1>매수 vs <em>빌라 월세 + 투자</em></h1>
+  <p>슬라이더를 조정하면 실시간으로 계산됩니다</p>
+</div>
+
+<!-- 공통 -->
+<div class="panel">
+  <div class="ptitle">공통 조건</div>
+  <div class="grid3">
+    <div class="si"><div class="slabel">현재 보유 자산</div><div class="sval g" id="v_asset"></div><input type="range" min="1000" max="10000" step="500" value="4000" id="s_asset" oninput="go()"></div>
+    <div class="si"><div class="slabel">본인 월 실수령</div><div class="sval" id="v_s1"></div><input type="range" min="150" max="600" step="5" value="275" id="s_s1" oninput="go()"></div>
+    <div class="si"><div class="slabel">여친 월 실수령</div><div class="sval" id="v_s2"></div><input type="range" min="150" max="500" step="5" value="225" id="s_s2" oninput="go()"></div>
+    <div class="si"><div class="slabel">본인 연봉 인상률</div><div class="sval" id="v_r1"></div><input type="range" min="1" max="8" step="0.5" value="3.5" id="s_r1" oninput="go()"></div>
+    <div class="si"><div class="slabel">여친 연봉 인상률</div><div class="sval" id="v_r2"></div><input type="range" min="1" max="8" step="0.5" value="4.5" id="s_r2" oninput="go()"></div>
+    <div class="si"><div class="slabel">월 생활비 (부부 합산)</div><div class="sval o" id="v_live"></div><input type="range" min="100" max="400" step="10" value="200" id="s_live" oninput="go()"></div>
+  </div>
+</div>
+
+<!-- A안 -->
+<div class="panel">
+  <div class="ptitle">A안 — 아파트 매수 (상계주공7단지)</div>
+  <div class="grid3">
+    <div class="si"><div class="slabel">매수가</div><div class="sval g" id="v_apt"></div><input type="range" min="40000" max="70000" step="1000" value="59000" id="s_apt" oninput="go()"></div>
+    <div class="si"><div class="slabel">보금자리론 (40년 체증식)</div><div class="sval g" id="v_bog"></div><input type="range" min="20000" max="42000" step="1000" value="42000" id="s_bog" oninput="go()"></div>
+    <div class="si"><div class="slabel">보금자리론 금리</div><div class="sval" id="v_bogr"></div><input type="range" min="3.0" max="5.5" step="0.05" value="4.15" id="s_bogr" oninput="go()"></div>
+    <div class="si"><div class="slabel">공제회 대여 (10년 균등)</div><div class="sval g" id="v_ktcu"></div><input type="range" min="3000" max="10000" step="500" value="8000" id="s_ktcu" oninput="go()"></div>
+    <div class="si"><div class="slabel">공제회 금리</div><div class="sval" id="v_ktcur"></div><input type="range" min="3.5" max="6.0" step="0.1" value="4.7" id="s_ktcur" oninput="go()"></div>
+    <div class="si"><div class="slabel">아파트 연 상승률</div><div class="sval g" id="v_arise"></div><input type="range" min="-3" max="10" step="0.5" value="3" id="s_arise" oninput="go()"></div>
+  </div>
+</div>
+
+<!-- B안 -->
+<div class="panel">
+  <div class="ptitle">B안 — 빌라 월세 + 주식 투자</div>
+  <div class="grid3">
+    <div class="si"><div class="slabel">빌라 보증금</div><div class="sval b" id="v_vdep"></div><input type="range" min="1000" max="10000" step="500" value="5000" id="s_vdep" oninput="go()"></div>
+    <div class="si"><div class="slabel">월세</div><div class="sval b" id="v_vrent"></div><input type="range" min="40" max="200" step="5" value="100" id="s_vrent" oninput="go()"></div>
+    <div class="si"><div class="slabel">주식 연 수익률</div><div class="sval b" id="v_stock"></div><input type="range" min="-5" max="20" step="0.5" value="7" id="s_stock" oninput="go()"></div>
+    <div class="si"><div class="slabel">4년 후 목표 매수가</div><div class="sval o" id="v_fapt"></div><input type="range" min="40000" max="120000" step="1000" value="65000" id="s_fapt" oninput="go()"></div>
+    <div class="si"><div class="slabel">4년 후 예상 대출 금리</div><div class="sval o" id="v_frate"></div><input type="range" min="3.0" max="7.0" step="0.1" value="4.5" id="s_frate" oninput="go()"></div>
+    <div class="si"><div class="slabel">여유자금 중 투자 비중</div><div class="sval b" id="v_ir"></div><input type="range" min="20" max="100" step="10" value="80" id="s_ir" oninput="go()"></div>
+  </div>
+</div>
+
+<!-- 결과 카드 -->
+<div class="rcards">
+  <div class="rc A">
+    <div class="rclabel">A안 — 지금 매수</div>
+    <div class="rcmain" id="ra_net">—</div>
+    <div class="rcsub">4년 후 순자산</div>
+    <div class="rcrow"><span class="rclb">아파트 예상 시세</span><span class="rcval" id="ra_price">—</span></div>
+    <div class="rcrow"><span class="rclb">대출 잔금 합계</span><span class="rcval" id="ra_debt">—</span></div>
+    <div class="rcrow"><span class="rclb">여유자금 누적</span><span class="rcval" id="ra_save">—</span></div>
+    <div class="rcrow"><span class="rclb">1년차 월 납입 합계</span><span class="rcval" id="ra_monthly">—</span></div>
+  </div>
+  <div class="rc B">
+    <div class="rclabel">B안 — 빌라 월세 + 투자</div>
+    <div class="rcmain" id="rb_net">—</div>
+    <div class="rcsub">4년 후 순자산 (유동자산)</div>
+    <div class="rcrow"><span class="rclb">주식 포트폴리오</span><span class="rcval" id="rb_stock">—</span></div>
+    <div class="rcrow"><span class="rclb">현금 보유</span><span class="rcval" id="rb_cash">—</span></div>
+    <div class="rcrow"><span class="rclb">4년간 월세 총액</span><span class="rcval" id="rb_rentpaid">—</span></div>
+    <div class="rcrow"><span class="rclb">4년 후 매수 가능</span><span class="rcval" id="rb_canbuy">—</span></div>
+  </div>
+</div>
+
+<!-- 승자 -->
+<div class="winner" id="winner">
+  <div class="wicon" id="wicon">🏆</div>
+  <div><strong class="wstrong" id="wtitle">계산 중...</strong><span class="wdesc" id="wdesc"></span></div>
+</div>
+
+<!-- 차트 -->
+<div class="cbox">
+  <h3>📈 연도별 순자산 추이</h3>
+  <div class="leg">
+    <div class="legitem"><div class="legdot" style="background:#25c490"></div>A안 (매수) 순자산</div>
+    <div class="legitem"><div class="legdot" style="background:#378ADD"></div>B안 (월세+투자) 순자산</div>
+  </div>
+  <canvas id="chart" height="180"></canvas>
+</div>
+
+<!-- 테이블 -->
+<div class="tbox">
+  <h3>📊 연도별 상세 비교</h3>
+  <div style="overflow-x:auto">
+    <table>
+      <thead>
+        <tr>
+          <th>연도</th>
+          <th>A 월납입</th>
+          <th>A 아파트 시세</th>
+          <th>A 순자산</th>
+          <th>B 월여유</th>
+          <th>B 주식잔고</th>
+          <th>B 순자산</th>
+          <th>A-B 차이</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 인사이트 -->
+<div class="ins4" id="ins4"></div>
+
+<div class="note">
+  ※ 참고용 시뮬레이션입니다. 취득세 1.1% 포함, 공제회 대여는 DSR 미산정.<br>
+  세금·인테리어·관리비 등 일부 항목은 단순화되었습니다.
+</div>
+
+</div>
+
+<script>
+let CI = null;
+
+/* ═══════════════════════════════════════
+   단위 통일: 모든 금액 변수는 "만원" 기준
+   fmtW(만원) → "X억 Y,ZZZ만원" 형태 출력
+═══════════════════════════════════════ */
+function fmtW(w) {
+  const neg = w < 0;
+  const a = Math.abs(Math.round(w));
+  let str;
+  if (a === 0) { str = '0원'; }
+  else if (a < 10000) { str = a.toLocaleString() + '만원'; }
+  else {
+    const ok = Math.floor(a / 10000);
+    const man = Math.round(a % 10000);
+    str = man === 0 ? ok + '억원' : ok + '억 ' + man.toLocaleString() + '만원';
+  }
+  return neg ? '-' + str : str;
+}
+function fmtMon(w) { return Math.round(w).toLocaleString() + '만원'; } // 월단위 표시용
+
+// 체증식 초기 월납 계산 (모두 만원 단위)
+// P: 만원, rPct: 연이율%, years: 년, gPct: 연체증률%
+function bogP0(P, rPct, years, gPct) {
+  const r = rPct / 100 / 12;
+  const g = gPct / 100 / 12;
+  const n = years * 12;
+  let pv = 0;
+  for (let t = 1; t <= n; t++) pv += Math.pow(1+g, t-1) / Math.pow(1+r, t);
+  return P / pv; // 만원/월
+}
+
+// 체증식 잔금 (만원)
+function bogBal(P, rPct, years, gPct, paidYrs) {
+  const r = rPct / 100 / 12;
+  const g = gPct / 100 / 12;
+  const p0 = bogP0(P, rPct, years, gPct);
+  let bal = P;
+  for (let m = 0; m < paidYrs * 12; m++) {
+    const pay = p0 * Math.pow(1+g, m);
+    bal = bal * (1+r) - pay;
+    if (bal <= 0) return 0;
+  }
+  return bal; // 만원
+}
+
+// 균등분할 월납 (만원)
+function eqPay(P, rPct, months) {
+  const r = rPct / 100 / 12;
+  if (r < 1e-9) return P / months;
+  return P * r * Math.pow(1+r, months) / (Math.pow(1+r, months) - 1); // 만원/월
+}
+
+// 균등분할 잔금 (만원)
+function eqBal(P, rPct, totalMonths, paidYrs) {
+  const r = rPct / 100 / 12;
+  const mp = eqPay(P, rPct, totalMonths);
+  let bal = P;
+  for (let m = 0; m < paidYrs * 12; m++) {
+    bal = bal * (1+r) - mp;
+    if (bal <= 0) return 0;
+  }
+  return bal; // 만원
+}
+
+function go() {
+  // ── 입력값 읽기 (모두 만원 또는 %)
+  const asset  = +document.getElementById('s_asset').value;  // 만원
+  const s1     = +document.getElementById('s_s1').value;     // 만원/월
+  const s2     = +document.getElementById('s_s2').value;     // 만원/월
+  const r1     = +document.getElementById('s_r1').value;     // % (연)
+  const r2     = +document.getElementById('s_r2').value;     // %
+  const live   = +document.getElementById('s_live').value;   // 만원/월
+
+  const aptP   = +document.getElementById('s_apt').value;    // 만원
+  const bogAmt = +document.getElementById('s_bog').value;    // 만원
+  const bogR   = +document.getElementById('s_bogr').value;   // %
+  const ktcuA  = +document.getElementById('s_ktcu').value;   // 만원
+  const ktcuR  = +document.getElementById('s_ktcur').value;  // %
+  const arise  = +document.getElementById('s_arise').value;  // %
+
+  const vdep   = +document.getElementById('s_vdep').value;   // 만원
+  const vrent  = +document.getElementById('s_vrent').value;  // 만원/월
+  const stockR = +document.getElementById('s_stock').value;  // %
+  const faptP  = +document.getElementById('s_fapt').value;   // 만원
+  const frate  = +document.getElementById('s_frate').value;  // %
+  const ir     = +document.getElementById('s_ir').value;     // %
+
+  const GROW_G = 2.5; // 체증식 연 증가율 % (고정)
+
+  // ── 라벨 업데이트
+  document.getElementById('v_asset').textContent = fmtW(asset);
+  document.getElementById('v_s1').textContent    = fmtMon(s1) + '/월';
+  document.getElementById('v_s2').textContent    = fmtMon(s2) + '/월';
+  document.getElementById('v_r1').textContent    = r1.toFixed(1) + '%';
+  document.getElementById('v_r2').textContent    = r2.toFixed(1) + '%';
+  document.getElementById('v_live').textContent  = fmtMon(live) + '/월';
+  document.getElementById('v_apt').textContent   = fmtW(aptP);
+  document.getElementById('v_bog').textContent   = fmtW(bogAmt);
+  document.getElementById('v_bogr').textContent  = bogR.toFixed(2) + '%';
+  document.getElementById('v_ktcu').textContent  = fmtW(ktcuA);
+  document.getElementById('v_ktcur').textContent = ktcuR.toFixed(1) + '%';
+  document.getElementById('v_arise').textContent = arise.toFixed(1) + '%';
+  document.getElementById('v_vdep').textContent  = fmtW(vdep);
+  document.getElementById('v_vrent').textContent = fmtMon(vrent) + '/월';
+  document.getElementById('v_stock').textContent = stockR.toFixed(1) + '%';
+  document.getElementById('v_fapt').textContent  = fmtW(faptP);
+  document.getElementById('v_frate').textContent = frate.toFixed(1) + '%';
+  document.getElementById('v_ir').textContent    = ir.toFixed(0) + '%';
+
+  /* ═══════════════════════════
+     A안 계산 (단위: 만원)
+  ═══════════════════════════ */
+  const acqCost  = Math.round(aptP * 0.011) + 100; // 취득세1.1% + 등기100만원
+  const selfCap  = aptP - bogAmt - ktcuA;           // 자기자본 지출 (만원)
+  const initOutA = selfCap + acqCost;               // 초기 총 지출 (만원)
+  let cashA      = asset - initOutA;                // 초기 남은 현금 (만원)
+
+  // 보금자리론 초기 월납 (만원/월)
+  const bog0    = bogP0(bogAmt, bogR, 40, GROW_G);
+  // 공제회 월납 (만원/월)
+  const ktcuMon = eqPay(ktcuA, ktcuR, 120);        // 10년=120개월
+
+  const rowsA = [];
+  for (let yr = 1; yr <= 4; yr++) {
+    const inc      = s1 * Math.pow(1 + r1/100, yr-1) + s2 * Math.pow(1 + r2/100, yr-1); // 만원/월
+    const bogMon   = bog0 * Math.pow(1 + GROW_G/100/12, (yr-1)*12); // 만원/월 (yr년차 초)
+    const loanMon  = bogMon + ktcuMon;              // 만원/월 총 납입
+    const surplus  = inc - live - loanMon;          // 만원/월 여유자금
+
+    const aptVal   = aptP  * Math.pow(1 + arise/100, yr);  // 만원
+    const bogBal_  = bogBal(bogAmt, bogR, 40, GROW_G, yr); // 만원
+    const ktcuBal_ = eqBal(ktcuA, ktcuR, 120, yr);        // 만원
+    const debt     = bogBal_ + ktcuBal_;                    // 만원
+
+    // 현금 누적 (연 3.5% 예금 가정)
+    cashA = cashA * 1.035 + surplus * 12;
+
+    const netA = aptVal - debt + Math.max(0, cashA); // 만원
+
+    rowsA.push({ yr, inc, bogMon, ktcuMon, loanMon, surplus, aptVal, debt, cashA, netA });
+  }
+
+  /* ═══════════════════════════
+     B안 계산 (단위: 만원)
+  ═══════════════════════════ */
+  const freeB    = asset - vdep;         // 초기 가용 현금 (보증금 제외) 만원
+  let stockB     = freeB * (ir/100);    // 주식 투자 (만원)
+  let cashB      = freeB * (1-ir/100); // 현금 보유 (만원)
+  let totalRent  = 0;                   // 누적 월세 (만원)
+
+  const rowsB = [];
+  for (let yr = 1; yr <= 4; yr++) {
+    const inc      = s1 * Math.pow(1 + r1/100, yr-1) + s2 * Math.pow(1 + r2/100, yr-1);
+    const surplus  = inc - live - vrent;         // 만원/월
+    const investAnn = surplus * (ir/100) * 12;  // 연간 투자 (만원)
+    const saveAnn   = surplus * (1-ir/100) * 12;// 연간 저축 (만원)
+
+    stockB  = stockB  * (1 + stockR/100) + investAnn; // 만원
+    cashB   = cashB   * 1.035             + saveAnn;   // 만원
+    totalRent += vrent * 12;
+
+    const liquid = stockB + cashB;         // 유동자산 (만원, 보증금 제외)
+    const total  = liquid + vdep;          // 총 자산 (만원)
+
+    rowsB.push({ yr, inc, surplus, stockB, cashB, liquid, total, totalRent });
+  }
+
+  /* ═══════════════════════════
+     결과 카드 업데이트
+  ═══════════════════════════ */
+  const fA = rowsA[3], fB = rowsB[3];
+
+  document.getElementById('ra_net').textContent     = fmtW(fA.netA);
+  document.getElementById('ra_price').textContent   = fmtW(fA.aptVal);
+  document.getElementById('ra_debt').textContent    = '- ' + fmtW(fA.debt);
+  document.getElementById('ra_save').textContent    = fmtW(Math.max(0, fA.cashA));
+  document.getElementById('ra_monthly').textContent = fmtMon(rowsA[0].loanMon) + '/월';
+
+  document.getElementById('rb_net').textContent      = fmtW(fB.liquid);
+  document.getElementById('rb_stock').textContent    = fmtW(fB.stockB);
+  document.getElementById('rb_cash').textContent     = fmtW(fB.cashB);
+  document.getElementById('rb_rentpaid').textContent = '- ' + fmtW(fB.totalRent);
+
+  // 4년 후 매수: LTV 70% → 자기자본 30% 필요
+  const needDown = faptP * 0.3; // 만원
+  const canBuy   = (fB.liquid + vdep) >= needDown;
+  document.getElementById('rb_canbuy').textContent = canBuy ? '✅ 가능' : '⚠️ 자금 부족';
+
+  /* ═══════════════════════════
+     승자 배너
+  ═══════════════════════════ */
+  const diff = fA.netA - fB.liquid; // 만원
+  const wb = document.getElementById('winner');
+  const sign = diff > 2000 ? 'gw' : diff < -2000 ? 'bw' : 'tw';
+  wb.className = 'winner ' + sign;
+  document.getElementById('wicon').textContent =
+    sign === 'gw' ? '🏆' : sign === 'bw' ? '📈' : '⚖️';
+  document.getElementById('wtitle').textContent =
+    sign === 'gw' ? `A안(매수)이 ${fmtW(diff)} 더 유리` :
+    sign === 'bw' ? `B안(월세+투자)이 ${fmtW(Math.abs(diff))} 더 유리` :
+    '두 안이 비슷한 수준';
+  document.getElementById('wdesc').textContent =
+    sign === 'gw' ? '아파트 상승분이 월세 비용 + 주식 수익 차이를 앞섭니다.' :
+    sign === 'bw' ? '주식 수익률이 높거나 아파트 상승이 낮을 때 이 결과가 나옵니다.' :
+    '실거주 안정성을 고려하면 매수가 유리합니다.';
+
+  /* ═══════════════════════════
+     차트
+  ═══════════════════════════ */
+  const labels   = ['현재', '1년차', '2년차', '3년차', '4년차'];
+  const buyData  = [aptP - bogAmt - ktcuA, ...rowsA.map(d => d.netA)];
+  const rentData = [freeB, ...rowsB.map(d => d.liquid)];
+
+  if (CI) CI.destroy();
+  CI = new Chart(document.getElementById('chart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'A안 순자산', data:buyData,  borderColor:'#25c490', backgroundColor:'rgba(37,196,144,0.08)', tension:0.4, pointRadius:5, pointBackgroundColor:'#25c490', borderWidth:2.5, fill:true },
+        { label:'B안 순자산', data:rentData, borderColor:'#378ADD', backgroundColor:'rgba(55,138,221,0.08)', tension:0.4, pointRadius:5, pointBackgroundColor:'#378ADD', borderWidth:2.5, fill:true }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:true,
+      plugins: {
+        legend: { display:false },
+        tooltip: { callbacks:{ label: ctx => ` ${ctx.dataset.label}: ${fmtW(ctx.raw)}` }}
+      },
+      scales: {
+        x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#6b6a65', font:{size:11}} },
+        y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'#6b6a65', font:{size:11}, callback: v => fmtW(v)} }
+      }
+    }
+  });
+
+  /* ═══════════════════════════
+     연도별 테이블
+  ═══════════════════════════ */
+  let html = '';
+  for (let i = 0; i < 4; i++) {
+    const a = rowsA[i], b = rowsB[i];
+    const d = a.netA - b.liquid;
+    html += `<tr>
+      <td>${i+1}년차</td>
+      <td class="cg">${fmtMon(a.loanMon)}</td>
+      <td>${fmtW(a.aptVal)}</td>
+      <td class="cg">${fmtW(a.netA)}</td>
+      <td>${fmtMon(b.surplus)}</td>
+      <td class="cb">${fmtW(b.stockB)}</td>
+      <td class="cb">${fmtW(b.liquid)}</td>
+      <td class="${d > 0 ? 'cg' : 'cr'}">${d > 0 ? '+' : ''}${fmtW(d)}</td>
+    </tr>`;
+  }
+  document.getElementById('tbody').innerHTML = html;
+
+  /* ═══════════════════════════
+     인사이트
+  ═══════════════════════════ */
+  const rentLoss = vrent * 48; // 만원
+  document.getElementById('ins4').innerHTML = `
+    <div class="inscard">
+      <div class="insicon">💸</div>
+      <div class="institle">4년간 월세 총 지출</div>
+      <div class="insdesc">총 <strong style="color:var(--red)">${fmtW(rentLoss)}</strong>이 순수 비용으로 소멸됩니다. 매수 시 동일 금액의 일부가 원금 상환으로 자산화됩니다.</div>
+    </div>
+    <div class="inscard">
+      <div class="insicon">🎯</div>
+      <div class="institle">B안이 유리해지는 조건</div>
+      <div class="insdesc">주식 연 수익률 <strong style="color:var(--blue)">${stockR.toFixed(0)}%</strong> 유지 + 아파트 상승률 낮음, 두 조건이 동시에 충족되어야 B안이 앞섭니다.</div>
+    </div>
+    <div class="inscard">
+      <div class="insicon">🏠</div>
+      <div class="institle">4년 후 매수 자금 충분한가?</div>
+      <div class="insdesc">B안 유동자산: <strong style="color:var(--blue)">${fmtW(fB.liquid)}</strong><br>목표가 ${fmtW(faptP)} × 30% = <strong>${fmtW(needDown)}</strong> 필요<br>${canBuy ? '✅ 매수 가능' : '⚠️ 자금 부족 → 대출 늘려야 함'}</div>
+    </div>
+    <div class="inscard">
+      <div class="insicon">🍼</div>
+      <div class="institle">출산·이사 리스크</div>
+      <div class="insdesc">4년 후 출산 계획이라면 빌라 계약 만료·집주인 변심 시 갑작스러운 이사 리스크가 생깁니다. 매수는 이 리스크가 없어요.</div>
+    </div>`;
+}
+
+go();
+</script>
+</body>
+</html>
